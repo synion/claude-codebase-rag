@@ -239,6 +239,13 @@ end
 
 setup_schema!
 
+# Zapisz ścieżkę projektu w meta — używana przez cleanup.rb do wykrywania sierot
+db.exec_params(
+  "INSERT INTO #{PG_SCHEMA}.meta (key, value) VALUES ('project_path', $1)
+   ON CONFLICT (key) DO UPDATE SET value = $1",
+  [PROJECT_PATH]
+)
+
 # Wykryj zmianę brancha — jeśli HEAD się zmienił, wymuś pełne reindeksowanie
 current_head = git_head
 if current_head && !FORCE

@@ -1,8 +1,14 @@
 # codebase-rag
 
+[🇵🇱 Polski](#polski) | [🇬🇧 English](#english)
+
+---
+
+## Polski
+
 Lokalny system semantycznego wyszukiwania kodu dla Claude Code.
 
-## Co to daje
+### Co to daje
 
 Claude Code zyskuje narzędzia MCP:
 - **`semantic_search`** — szukaj kodu po znaczeniu, np. "logika tworzenia faktury"
@@ -11,7 +17,7 @@ Claude Code zyskuje narzędzia MCP:
 - **`file_symbols`** — klasy/metody w pliku bez czytania całości
 - **`grep_search`** — grep z kontekstem
 
-## Wymagania
+### Wymagania
 
 | Narzędzie | Instalacja (macOS) |
 |-----------|-------------------|
@@ -28,7 +34,7 @@ apt install postgresql postgresql-16-pgvector
 curl -fsSL https://ollama.com/install.sh | sh
 ```
 
-## Instalacja
+### Instalacja
 
 ```bash
 chmod +x install.sh
@@ -43,7 +49,7 @@ Skrypt automatycznie:
 5. Kopiuje skill do `~/.claude/skills/codebase-rag/`
 6. Dodaje hook SessionStart do `~/.claude/settings.json`
 
-## Setup projektu (po instalacji)
+### Setup projektu (po instalacji)
 
 W każdym projekcie który chcesz zaindeksować — raz:
 
@@ -59,7 +65,7 @@ Skill automatycznie:
 
 **Wymagany restart Claude Code** po pierwszym setupie projektu.
 
-## Jak działa
+### Jak działa
 
 ```
 Claude Code → MCP server (server.rb) → PostgreSQL claude_rag (pgvector)
@@ -73,7 +79,7 @@ Claude Code → MCP server (server.rb) → PostgreSQL claude_rag (pgvector)
 - Indeksowanie inkrementalne (na podstawie `mtime`)
 - Każdy projekt ma osobny schemat: `proj_<sha256>`
 
-## Ręczne operacje
+### Ręczne operacje
 
 ```bash
 # Pełne reindeksowanie
@@ -81,9 +87,29 @@ bundle exec ruby ~/.claude/mcp/codebase-rag/index.rb --force /sciezka/projektu
 
 # Postęp
 tail -f /tmp/rag-index.log
+
+# Usuwanie osieroconych schematów (projekty usunięte z dysku)
+bundle exec ruby ~/.claude/mcp/codebase-rag/cleanup.rb
+
+# Tryb podglądu (bez usuwania)
+bundle exec ruby ~/.claude/mcp/codebase-rag/cleanup.rb --dry-run --verbose
 ```
 
-## Zmienne środowiskowe (opcjonalne)
+### Czyszczenie bazy (cleanup.rb)
+
+Każdy zaindeksowany projekt zajmuje miejsce w bazie `claude_rag`. Jeśli usuniesz projekt z dysku, jego schemat pozostaje w bazie jako "sierota". `cleanup.rb` usuwa takie schematy automatycznie.
+
+**Co sprawdza:**
+- Czy schemat ma zapisany `project_path` w tabeli `meta`
+- Czy ten katalog nadal istnieje na dysku
+- Czy schemat nie ma aktywnych zapytań (< 30s) — jeśli tak, pomija go
+
+**Bezpieczne usuwanie:**
+- Najpierw terminuje stare idle połączenia
+- Używa `lock_timeout = 3s` — nie blokuje się na zawsze
+- Przy `--dry-run` tylko raportuje, nic nie usuwa
+
+### Zmienne środowiskowe (opcjonalne)
 
 | Zmienna | Domyślna | Opis |
 |---------|---------|------|
@@ -94,3 +120,122 @@ tail -f /tmp/rag-index.log
 | `PG_DBNAME` | `claude_rag` | Nazwa bazy |
 | `PG_USER` | (systemowy) | Użytkownik |
 | `PG_PASSWORD` | — | Hasło |
+
+---
+
+## English
+
+Local semantic code search system for Claude Code.
+
+### What it gives you
+
+Claude Code gains MCP tools:
+- **`semantic_search`** — search code by meaning, e.g. "invoice creation logic"
+- **`schema_info`** — table definition from `db/schema.rb`
+- **`routes_search`** — search routes
+- **`file_symbols`** — classes/methods in a file without reading the whole thing
+- **`grep_search`** — grep with context
+
+### Requirements
+
+| Tool | Installation (macOS) |
+|------|---------------------|
+| Ruby + Bundler | `brew install ruby && gem install bundler` |
+| PostgreSQL 16+ | `brew install postgresql@16 && brew services start postgresql@16` |
+| pgvector | `brew install pgvector` |
+| Ollama | `brew install ollama` or https://ollama.com |
+
+**Linux (Ubuntu/Debian):**
+```bash
+# PostgreSQL + pgvector
+apt install postgresql postgresql-16-pgvector
+# Ollama
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+### Installation
+
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+The script automatically:
+1. Checks requirements
+2. Creates the `claude_rag` database with the pgvector extension
+3. Downloads the `nomic-embed-text` model via ollama
+4. Copies files to `~/.claude/mcp/codebase-rag/`
+5. Copies the skill to `~/.claude/skills/codebase-rag/`
+6. Adds a SessionStart hook to `~/.claude/settings.json`
+
+### Project setup (after installation)
+
+In each project you want to index — once:
+
+```
+# In Claude Code:
+/codebase-rag
+```
+
+The skill automatically:
+- Creates `.mcp.json` (local, not committed)
+- Installs a git `post-checkout` hook
+- Starts indexing in the background
+
+**Claude Code restart required** after the first project setup.
+
+### How it works
+
+```
+Claude Code → MCP server (server.rb) → PostgreSQL claude_rag (pgvector)
+                                     ↑
+                              index.rb + ollama nomic-embed-text
+```
+
+- Indexed file types: `.rb .erb .js .ts .jsx .tsx .yml .yaml .md .haml .slim`
+- Chunking: Ruby files split at class/method boundaries, others in 120-line chunks with 10-line overlap
+- Embeddings: 768 dimensions, `nomic-embed-text` model
+- Incremental indexing (based on `mtime`)
+- Each project gets its own schema: `proj_<sha256>`
+
+### Manual operations
+
+```bash
+# Full reindex
+bundle exec ruby ~/.claude/mcp/codebase-rag/index.rb --force /path/to/project
+
+# Watch progress
+tail -f /tmp/rag-index.log
+
+# Remove orphaned schemas (projects deleted from disk)
+bundle exec ruby ~/.claude/mcp/codebase-rag/cleanup.rb
+
+# Preview mode (no deletions)
+bundle exec ruby ~/.claude/mcp/codebase-rag/cleanup.rb --dry-run --verbose
+```
+
+### Database cleanup (cleanup.rb)
+
+Each indexed project occupies space in the `claude_rag` database. If you delete a project from disk, its schema remains in the database as an "orphan". `cleanup.rb` removes such schemas automatically.
+
+**What it checks:**
+- Whether the schema has a saved `project_path` in the `meta` table
+- Whether that directory still exists on disk
+- Whether the schema has active queries (< 30s) — if so, it skips it
+
+**Safe removal:**
+- First terminates old idle connections
+- Uses `lock_timeout = 3s` — never blocks indefinitely
+- With `--dry-run` only reports, nothing is deleted
+
+### Environment variables (optional)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OLLAMA_URL` | `http://localhost:11434` | Ollama address |
+| `EMBED_MODEL` | `nomic-embed-text` | Embeddings model |
+| `PG_HOST` | `localhost` | PostgreSQL host |
+| `PG_PORT` | `5432` | Port |
+| `PG_DBNAME` | `claude_rag` | Database name |
+| `PG_USER` | (system user) | Username |
+| `PG_PASSWORD` | — | Password |
