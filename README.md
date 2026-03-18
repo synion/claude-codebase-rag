@@ -109,6 +109,29 @@ Każdy zaindeksowany projekt zajmuje miejsce w bazie `claude_rag`. Jeśli usunie
 - Używa `lock_timeout = 3s` — nie blokuje się na zawsze
 - Przy `--dry-run` tylko raportuje, nic nie usuwa
 
+### Żeby Claude używał narzędzi domyślnie
+
+Samo zainstalowanie MCP server nie wystarczy — Claude musi wiedzieć, że ma po te narzędzia sięgać. Dodaj do `CLAUDE.local.md` (lub `CLAUDE.md`) w projekcie:
+
+```markdown
+## Hierarchia narzędzi — nawigacja po kodzie
+
+Zawsze stosuj tę kolejność (od najtańszego do najdroższego):
+
+1. **MCP codebase-rag** — PIERWSZE narzędzie do eksploracji kodu. Używaj zawsze gdy dostępne:
+   - `mcp__codebase-rag__semantic_search` — szukasz czegoś po znaczeniu/funkcji
+   - `mcp__codebase-rag__schema_info` — schemat tabeli DB (zamiast czytać schema.rb)
+   - `mcp__codebase-rag__routes_search` — trasy (zamiast grepować routes.rb)
+   - `mcp__codebase-rag__file_symbols` — lista metod/klas w pliku (zamiast czytać cały plik)
+   - `mcp__codebase-rag__grep_search` — regex po plikach z kontekstem
+2. **LSP** — definicje, referencje, symbole
+3. **Grep z kontekstem** — gdy znasz lokalizację
+4. **Read z offset/limit** — konkretny zakres linii
+5. **Read całego pliku** — tylko gdy naprawdę potrzebny pełny kontekst
+```
+
+Bez tej instrukcji Claude może ignorować narzędzia RAG i sięgać po `Read`/`Grep` z przyzwyczajenia.
+
 ### Zmienne środowiskowe (opcjonalne)
 
 | Zmienna | Domyślna | Opis |
@@ -227,6 +250,29 @@ Each indexed project occupies space in the `claude_rag` database. If you delete 
 - First terminates old idle connections
 - Uses `lock_timeout = 3s` — never blocks indefinitely
 - With `--dry-run` only reports, nothing is deleted
+
+### Making Claude use the tools by default
+
+Installing the MCP server alone is not enough — Claude needs to know it should reach for these tools. Add to `CLAUDE.local.md` (or `CLAUDE.md`) in your project:
+
+```markdown
+## Tool hierarchy — navigating the codebase
+
+Always follow this order (cheapest to most expensive):
+
+1. **MCP codebase-rag** — FIRST tool for code exploration. Always use when available:
+   - `mcp__codebase-rag__semantic_search` — searching by meaning/function
+   - `mcp__codebase-rag__schema_info` — DB table schema (instead of reading schema.rb)
+   - `mcp__codebase-rag__routes_search` — routes (instead of grepping routes.rb)
+   - `mcp__codebase-rag__file_symbols` — list of methods/classes in a file (instead of reading the whole file)
+   - `mcp__codebase-rag__grep_search` — regex across files with context
+2. **LSP** — definitions, references, symbols
+3. **Grep with context** — when you know the location
+4. **Read with offset/limit** — specific line range
+5. **Read whole file** — only when full context is truly needed
+```
+
+Without this instruction Claude may ignore the RAG tools and fall back to `Read`/`Grep` out of habit.
 
 ### Environment variables (optional)
 
