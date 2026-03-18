@@ -132,6 +132,26 @@ Zawsze stosuj tę kolejność (od najtańszego do najdroższego):
 
 Bez tej instrukcji Claude może ignorować narzędzia RAG i sięgać po `Read`/`Grep` z przyzwyczajenia.
 
+### Żeby Claude nie pytał o pozwolenie przy każdym użyciu
+
+Dodaj narzędzia do listy `allow` w `.claude/settings.local.json` projektu:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "mcp__codebase-rag__semantic_search",
+      "mcp__codebase-rag__schema_info",
+      "mcp__codebase-rag__routes_search",
+      "mcp__codebase-rag__file_symbols",
+      "mcp__codebase-rag__grep_search"
+    ]
+  }
+}
+```
+
+Plik `.claude/settings.local.json` jest gitignorowany — to ustawienia osobiste, nie trafiają do repo.
+
 ### Zmienne środowiskowe (opcjonalne)
 
 | Zmienna | Domyślna | Opis |
@@ -273,6 +293,26 @@ Always follow this order (cheapest to most expensive):
 ```
 
 Without this instruction Claude may ignore the RAG tools and fall back to `Read`/`Grep` out of habit.
+
+### Preventing Claude from asking permission every time
+
+Add the tools to the `allow` list in `.claude/settings.local.json` in your project:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "mcp__codebase-rag__semantic_search",
+      "mcp__codebase-rag__schema_info",
+      "mcp__codebase-rag__routes_search",
+      "mcp__codebase-rag__file_symbols",
+      "mcp__codebase-rag__grep_search"
+    ]
+  }
+}
+```
+
+`.claude/settings.local.json` is gitignored — these are personal settings, not committed to the repo.
 
 ### Environment variables (optional)
 
